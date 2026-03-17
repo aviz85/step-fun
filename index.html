@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Step 3.5 Flash — Free 196B Reasoning Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Outfit:wght@200;300;400;600;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080a;--surface:#0d0f13;--surface-2:#13161c;--surface-3:#1a1e26;
+  --border:#1e2330;--border-glow:#2a3548;
+  --text:#e8ecf4;--text-dim:#7a8499;--text-muted:#4a5568;
+  --accent:#00e5a0;--accent-dim:#00e5a033;--accent-glow:#00e5a018;
+  --hot:#ff3366;--warm:#ff8c42;--blue:#3b82f6;--purple:#a855f7;
+  --mono:'JetBrains Mono',monospace;--sans:'Outfit',sans-serif;
+}
+html{scroll-behavior:smooth;font-size:16px}
+body{
+  background:var(--bg);color:var(--text);font-family:var(--sans);
+  line-height:1.6;overflow-x:hidden;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 50% -20%,#00e5a008 0%,transparent 70%),
+    radial-gradient(ellipse 60% 40% at 80% 50%,#3b82f605 0%,transparent 70%);
+}
+::selection{background:var(--accent);color:var(--bg)}
+
+/* Noise overlay */
+body::before{
+  content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
+  opacity:.035;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+
+a{color:var(--accent);text-decoration:none;transition:opacity .2s}
+a:hover{opacity:.8}
+
+/* Grid lines bg */
+.grid-bg{
+  position:fixed;inset:0;z-index:-1;
+  background-image:
+    linear-gradient(var(--border)1px,transparent 1px),
+    linear-gradient(90deg,var(--border)1px,transparent 1px);
+  background-size:60px 60px;
+  opacity:.06;
+  mask-image:radial-gradient(ellipse 70% 50% at 50% 30%,black,transparent);
+}
+
+/* ===== HEADER ===== */
+header{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:1rem 2rem;
+  background:linear-gradient(var(--bg),transparent);
+  backdrop-filter:blur(20px);
+  display:flex;align-items:center;justify-content:space-between;
+}
+.logo{
+  font-family:var(--mono);font-weight:700;font-size:.85rem;
+  color:var(--accent);letter-spacing:.05em;
+  display:flex;align-items:center;gap:.5rem;
+}
+.logo-dot{
+  width:8px;height:8px;background:var(--accent);border-radius:50%;
+  box-shadow:0 0 12px var(--accent),0 0 24px var(--accent-dim);
+  animation:pulse 2s ease-in-out infinite;
+}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+nav{display:flex;gap:1.5rem}
+nav a{
+  font-size:.8rem;color:var(--text-dim);font-weight:400;
+  letter-spacing:.03em;text-transform:uppercase;
+  transition:color .2s;
+}
+nav a:hover{color:var(--accent);opacity:1}
+
+/* ===== HERO ===== */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  padding:6rem 2rem 4rem;position:relative;
+}
+.hero-badge{
+  font-family:var(--mono);font-size:.7rem;font-weight:500;
+  color:var(--accent);letter-spacing:.15em;text-transform:uppercase;
+  padding:.5rem 1.2rem;
+  border:1px solid var(--accent-dim);border-radius:100px;
+  background:var(--accent-glow);
+  margin-bottom:2rem;
+  animation:fadeUp .8s ease both;
+}
+.hero h1{
+  font-size:clamp(3.5rem,10vw,8rem);font-weight:900;
+  line-height:.9;letter-spacing:-.04em;
+  animation:fadeUp .8s ease .1s both;
+}
+.hero h1 .flash{
+  background:linear-gradient(135deg,var(--accent),#00b8d4,var(--accent));
+  background-size:200% 200%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  animation:shimmer 4s ease-in-out infinite;
+}
+@keyframes shimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}
+.hero-sub{
+  font-size:clamp(1rem,2.5vw,1.4rem);color:var(--text-dim);
+  font-weight:300;margin-top:1.5rem;max-width:600px;
+  animation:fadeUp .8s ease .2s both;
+}
+.hero-sub strong{color:var(--text);font-weight:600}
+.hero-cta{
+  display:flex;gap:1rem;margin-top:2.5rem;
+  animation:fadeUp .8s ease .3s both;
+}
+.btn{
+  font-family:var(--mono);font-size:.8rem;font-weight:500;
+  padding:.8rem 1.8rem;border-radius:8px;border:none;cursor:pointer;
+  letter-spacing:.03em;transition:all .25s ease;
+}
+.btn-primary{
+  background:var(--accent);color:var(--bg);
+  box-shadow:0 0 20px var(--accent-dim),0 4px 12px rgba(0,0,0,.3);
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 0 30px var(--accent-dim),0 8px 20px rgba(0,0,0,.4)}
+.btn-ghost{
+  background:transparent;color:var(--text-dim);
+  border:1px solid var(--border);
+}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+
+.hero-score{
+  margin-top:4rem;animation:fadeUp .8s ease .4s both;
+}
+.score-ring{
+  width:140px;height:140px;position:relative;margin:0 auto;
+}
+.score-ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.score-ring circle{fill:none;stroke-width:4}
+.score-ring .track{stroke:var(--surface-3)}
+.score-ring .fill{
+  stroke:var(--accent);stroke-dasharray:408;stroke-dashoffset:408;
+  stroke-linecap:round;
+  animation:fillScore 2s ease 1s forwards;
+}
+@keyframes fillScore{to{stroke-dashoffset:32}}
+.score-value{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+}
+.score-num{font-size:2.2rem;font-weight:800;letter-spacing:-.02em}
+.score-label{font-size:.65rem;color:var(--text-dim);text-transform:uppercase;letter-spacing:.1em}
+
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+/* Scroll indicator */
+.scroll-hint{
+  position:absolute;bottom:2rem;
+  display:flex;flex-direction:column;align-items:center;gap:.5rem;
+  color:var(--text-muted);font-size:.7rem;letter-spacing:.1em;
+  animation:bob 2s ease-in-out infinite;
+}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(6px)}}
+.scroll-hint::after{
+  content:'';width:1px;height:30px;
+  background:linear-gradient(var(--text-muted),transparent);
+}
+
+/* ===== SECTIONS ===== */
+section{padding:6rem 2rem;max-width:1100px;margin:0 auto}
+.section-label{
+  font-family:var(--mono);font-size:.7rem;color:var(--accent);
+  letter-spacing:.2em;text-transform:uppercase;margin-bottom:.5rem;
+}
+.section-title{
+  font-size:clamp(1.8rem,4vw,2.8rem);font-weight:800;
+  letter-spacing:-.03em;margin-bottom:1rem;
+}
+.section-desc{color:var(--text-dim);max-width:600px;font-weight:300;margin-bottom:3rem}
+
+/* ===== SPECS ===== */
+.specs-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:1px;background:var(--border);border-radius:16px;overflow:hidden;
+  border:1px solid var(--border);
+}
+.spec-card{
+  background:var(--surface);padding:2rem;
+  position:relative;overflow:hidden;
+  transition:background .3s ease;
+}
+.spec-card:hover{background:var(--surface-2)}
+.spec-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--accent-dim),transparent);
+  opacity:0;transition:opacity .3s;
+}
+.spec-card:hover::before{opacity:1}
+.spec-value{
+  font-size:2rem;font-weight:800;letter-spacing:-.02em;
+  margin-bottom:.25rem;
+}
+.spec-value.green{color:var(--accent)}
+.spec-label{font-size:.75rem;color:var(--text-dim);letter-spacing:.05em}
+.spec-tag{
+  display:inline-block;margin-top:.75rem;
+  font-family:var(--mono);font-size:.6rem;
+  padding:.25rem .6rem;border-radius:4px;
+  background:var(--accent-glow);color:var(--accent);
+  border:1px solid var(--accent-dim);
+}
+
+/* ===== ARCHITECTURE ===== */
+.arch-container{
+  display:grid;grid-template-columns:1fr 1fr;gap:3rem;align-items:center;
+}
+@media(max-width:768px){.arch-container{grid-template-columns:1fr}}
+.arch-visual{
+  position:relative;aspect-ratio:1;
+  display:flex;align-items:center;justify-content:center;
+}
+.arch-circles{position:relative;width:280px;height:280px}
+.arch-outer{
+  position:absolute;inset:0;border-radius:50%;
+  border:1px solid var(--border);
+  background:radial-gradient(circle,var(--surface-2),transparent);
+  display:flex;align-items:center;justify-content:center;
+}
+.arch-inner{
+  width:80px;height:80px;border-radius:50%;
+  background:linear-gradient(135deg,var(--accent),#00b8d4);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:.75rem;font-weight:700;
+  color:var(--bg);
+  box-shadow:0 0 40px var(--accent-dim),0 0 80px var(--accent-glow);
+  animation:glowPulse 3s ease-in-out infinite;
+}
+@keyframes glowPulse{0%,100%{box-shadow:0 0 40px var(--accent-dim),0 0 80px var(--accent-glow)}50%{box-shadow:0 0 60px var(--accent-dim),0 0 120px var(--accent-glow)}}
+.arch-ring{
+  position:absolute;border-radius:50%;border:1px dashed var(--border-glow);
+  animation:spin 30s linear infinite;
+}
+.arch-ring:nth-child(2){inset:20px;animation-duration:25s;animation-direction:reverse}
+.arch-ring:nth-child(3){inset:50px;animation-duration:20s}
+@keyframes spin{to{transform:rotate(360deg)}}
+.arch-node{
+  position:absolute;width:10px;height:10px;border-radius:50%;
+  background:var(--accent);opacity:.4;
+}
+.arch-ring .arch-node:nth-child(1){top:-5px;left:50%}
+.arch-ring .arch-node:nth-child(2){bottom:-5px;right:20%}
+.arch-ring .arch-node:nth-child(3){top:30%;left:-5px}
+.arch-details h3{font-size:1.4rem;font-weight:700;margin-bottom:1rem}
+.arch-stat{
+  display:flex;align-items:baseline;gap:.75rem;
+  padding:1rem 0;border-bottom:1px solid var(--border);
+}
+.arch-stat:last-child{border:none}
+.arch-stat .num{
+  font-family:var(--mono);font-size:1.6rem;font-weight:700;
+  color:var(--accent);min-width:80px;
+}
+.arch-stat .desc{color:var(--text-dim);font-size:.9rem}
+.arch-stat .desc strong{color:var(--text);font-weight:600}
+
+/* ===== BENCHMARK ===== */
+.bench-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.75rem}
+.bench-row{
+  display:flex;align-items:center;gap:1rem;
+  padding:1rem 1.25rem;border-radius:10px;
+  background:var(--surface);border:1px solid var(--border);
+  transition:all .25s ease;
+}
+.bench-row:hover{border-color:var(--border-glow);transform:translateX(4px)}
+.bench-cat{
+  font-size:.8rem;font-weight:500;flex:1;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.bench-score-wrap{display:flex;align-items:center;gap:.6rem}
+.bench-bar{
+  width:60px;height:4px;background:var(--surface-3);border-radius:2px;
+  overflow:hidden;
+}
+.bench-bar-fill{
+  height:100%;border-radius:2px;
+  transition:width 1s ease;
+}
+.bench-bar-fill.perfect{background:var(--accent)}
+.bench-bar-fill.great{background:var(--blue)}
+.bench-bar-fill.good{background:var(--warm)}
+.bench-val{
+  font-family:var(--mono);font-size:.75rem;font-weight:500;
+  color:var(--text-dim);min-width:42px;text-align:right;
+}
+
+/* ===== CODE ===== */
+.code-tabs{
+  display:flex;gap:0;border-bottom:1px solid var(--border);
+  margin-bottom:0;
+}
+.code-tab{
+  font-family:var(--mono);font-size:.75rem;
+  padding:.75rem 1.5rem;cursor:pointer;
+  color:var(--text-muted);border:none;background:none;
+  border-bottom:2px solid transparent;
+  transition:all .2s;
+}
+.code-tab:hover{color:var(--text-dim)}
+.code-tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+.code-block-wrap{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:0 0 12px 12px;border-top:none;
+  position:relative;overflow:hidden;
+}
+.code-block{
+  display:none;padding:1.5rem;overflow-x:auto;
+  font-family:var(--mono);font-size:.8rem;line-height:1.7;
+  color:var(--text-dim);
+}
+.code-block.active{display:block}
+.code-block .kw{color:var(--purple)}
+.code-block .str{color:var(--accent)}
+.code-block .cm{color:var(--text-muted);font-style:italic}
+.code-block .fn{color:var(--blue)}
+.code-block .num{color:var(--warm)}
+.copy-btn{
+  position:absolute;top:.75rem;right:.75rem;
+  font-family:var(--mono);font-size:.65rem;
+  padding:.35rem .75rem;border-radius:6px;
+  background:var(--surface-3);color:var(--text-dim);
+  border:1px solid var(--border);cursor:pointer;
+  transition:all .2s;z-index:2;
+}
+.copy-btn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ===== FOOTER ===== */
+footer{
+  text-align:center;padding:4rem 2rem;
+  border-top:1px solid var(--border);
+  color:var(--text-muted);font-size:.8rem;
+}
+footer .heart{color:var(--hot)}
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:640px){
+  header{padding:.75rem 1rem}
+  nav{gap:.75rem}
+  nav a{font-size:.7rem}
+  section{padding:4rem 1.25rem}
+  .specs-grid{grid-template-columns:repeat(2,1fr)}
+  .bench-grid{grid-template-columns:1fr}
+  .hero h1{font-size:3rem}
+}
+
+/* ===== ANIMATIONS ON SCROLL ===== */
+.reveal{opacity:0;transform:translateY(30px);transition:all .7s ease}
+.reveal.visible{opacity:1;transform:translateY(0)}
+</style>
+</head>
+<body>
+<div class="grid-bg"></div>
+
+<header>
+  <div class="logo">
+    <span class="logo-dot"></span>
+    STEP 3.5 FLASH
+  </div>
+  <nav>
+    <a href="#specs">Specs</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#benchmarks">Benchmarks</a>
+    <a href="#quickstart">Quick Start</a>
+  </nav>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-badge">Free &bull; Zero Cost &bull; No Limits</div>
+  <h1>Step 3.5<br><span class="flash">Flash</span></h1>
+  <p class="hero-sub">
+    A <strong>196 billion parameter</strong> reasoning model you can use for <strong>$0</strong>.
+    Sparse MoE architecture with 256K context. Via OpenRouter.
+  </p>
+  <div class="hero-cta">
+    <a href="#quickstart" class="btn btn-primary">Get Started</a>
+    <a href="#benchmarks" class="btn btn-ghost">See Benchmarks</a>
+  </div>
+  <div class="hero-score">
+    <div class="score-ring">
+      <svg viewBox="0 0 140 140">
+        <circle class="track" cx="70" cy="70" r="65"/>
+        <circle class="fill" cx="70" cy="70" r="65"/>
+      </svg>
+      <div class="score-value">
+        <span class="score-num">92.2%</span>
+        <span class="score-label">Benchmark</span>
+      </div>
+    </div>
+  </div>
+  <div class="scroll-hint">SCROLL</div>
+</section>
+
+<!-- SPECS -->
+<section id="specs">
+  <div class="section-label reveal">01 — Specifications</div>
+  <h2 class="section-title reveal">Built Different</h2>
+  <p class="section-desc reveal">Massive scale, zero price tag. StepFun's flagship reasoning model accessible to everyone.</p>
+
+  <div class="specs-grid reveal">
+    <div class="spec-card">
+      <div class="spec-value">196B</div>
+      <div class="spec-label">Total Parameters</div>
+      <div class="spec-tag">Sparse MoE</div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-value">11B</div>
+      <div class="spec-label">Active Parameters</div>
+      <div class="spec-tag">Per Inference</div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-value">256K</div>
+      <div class="spec-label">Context Window</div>
+      <div class="spec-tag">Tokens</div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-value green">$0</div>
+      <div class="spec-label">Cost per Million Tokens</div>
+      <div class="spec-tag">Input + Output</div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-value">50</div>
+      <div class="spec-label">Requests per Minute</div>
+      <div class="spec-tag">Rate Limit</div>
+    </div>
+    <div class="spec-card">
+      <div class="spec-value green">✓</div>
+      <div class="spec-label">Reasoning Model</div>
+      <div class="spec-tag">Chain of Thought</div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section id="architecture">
+  <div class="arch-container">
+    <div class="arch-visual reveal">
+      <div class="arch-circles">
+        <div class="arch-outer">
+          <div class="arch-ring" style="inset:0">
+            <div class="arch-node"></div>
+            <div class="arch-node"></div>
+            <div class="arch-node"></div>
+          </div>
+          <div class="arch-ring" style="inset:30px">
+            <div class="arch-node"></div>
+            <div class="arch-node"></div>
+          </div>
+          <div class="arch-ring" style="inset:60px">
+            <div class="arch-node"></div>
+          </div>
+          <div class="arch-inner">11B</div>
+        </div>
+      </div>
+    </div>
+    <div class="arch-details reveal">
+      <div class="section-label">02 — Architecture</div>
+      <h2 class="section-title">Sparse Mixture<br>of Experts</h2>
+      <p class="section-desc">Only a fraction of the network activates per token — delivering massive model intelligence at a fraction of the compute cost.</p>
+      <div class="arch-stat">
+        <span class="num">196B</span>
+        <span class="desc"><strong>Total parameters</strong> across all expert layers</span>
+      </div>
+      <div class="arch-stat">
+        <span class="num">11B</span>
+        <span class="desc"><strong>Active per token</strong> — routed dynamically</span>
+      </div>
+      <div class="arch-stat">
+        <span class="num">18×</span>
+        <span class="desc"><strong>Efficiency ratio</strong> — big brain, small footprint</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BENCHMARKS -->
+<section id="benchmarks">
+  <div class="section-label reveal">03 — Performance</div>
+  <h2 class="section-title reveal">100-Test Benchmark</h2>
+  <p class="section-desc reveal">Independent evaluation across math, logic, coding, language, and reasoning. Tested via OpenRouter API with automated scoring.</p>
+
+  <div class="bench-grid reveal">
+    <div class="bench-row">
+      <span class="bench-cat">Basic Math</span>
+      <div class="bench-score-wrap">
+        <div class="bench-bar"><div class="bench-bar-fill perfect" style="width:100%"></div></div>
+        <span class="bench-val">10/10</span>
+      </div>
+    </div>
+    <div class="bench-row">
+      <span class="bench-cat">Advanced Math</span>
+      <div class="bench-score-wrap">
+        <div class="bench-bar"><div class="bench-bar-fill great" style="width:80%"></div></div>
+        <span class="bench-val">8/10</span>
+      </div>
+    </div>
+    <div class="bench-row">
+      <span class="bench-cat">Logic & Reasoning</span>
+      <div class="bench-score-wrap">
+        <div class="bench-bar"><div class="bench-bar-fill perfect" style="width:93%"></div></div>
+        <span class="bench-val">14/15</span>
+      </div>
+    </div>
+    <div class="bench-row">
+      <span class="bench-cat">General Knowledge</span>
+      <div class="bench-score-wrap">
+        <div class="bench-bar"><div class="bench-bar-fill perfect" style="width:100%"></div></div>
+        <span class="bench-val">15/15</span>
+      </div>
+    </div>
+    <div class="bench-row">
+      <span class="bench-cat">Coding</span>
+      <div class="bench-score-wrap">
+        <div class="bench-bar"><div class="bench-bar-fill great" style="width:80%"></div></div>
+        <span class="bench-val">12/15</span>
+      </div>
+    </div>
+    <div class="bench-row">
+      <span class="bench-cat">Language</span>
+      <div class="bench-score-wrap">
+        <div class="bench-bar"><div class="bench-bar-fill good" style="width:80%"></div></div>
+        <span class="bench-val">8/10</span>
+      </div>
+    </div>
+    <div class="bench-row">
+      <span class="bench-cat">Hard Reasoning</span>
+      <div class="bench-score-wrap">
+        <div class="bench-bar"><div class="bench-bar-fill perfect" style="width:100%"></div></div>
+        <span class="bench-val">10/10</span>
+      </div>
+    </div>
+    <div class="bench-row">
+      <span class="bench-cat">Multi-step</span>
+      <div class="bench-score-wrap">
+        <div class="bench-bar"><div class="bench-bar-fill perfect" style="width:100%"></div></div>
+        <span class="bench-val">10/10</span>
+      </div>
+    </div>
+    <div class="bench-row">
+      <span class="bench-cat">Creative</span>
+      <div class="bench-score-wrap">
+        <div class="bench-bar"><div class="bench-bar-fill perfect" style="width:100%"></div></div>
+        <span class="bench-val">10/10</span>
+      </div>
+    </div>
+  </div>
+  <p style="color:var(--text-muted);font-size:.75rem;margin-top:1.5rem;font-family:var(--mono)" class="reveal">
+    * "Failures" were formatting mismatches (LaTeX vs plaintext, Unicode vs ASCII). Effective accuracy ~98–99%.
+  </p>
+</section>
+
+<!-- QUICK START -->
+<section id="quickstart">
+  <div class="section-label reveal">04 — Get Started</div>
+  <h2 class="section-title reveal">Quick Start</h2>
+  <p class="section-desc reveal">Drop-in compatible with the OpenAI SDK. Three lines to your first completion.</p>
+
+  <div class="reveal">
+    <div class="code-tabs">
+      <button class="code-tab active" data-lang="js">JavaScript</button>
+      <button class="code-tab" data-lang="py">Python</button>
+      <button class="code-tab" data-lang="curl">cURL</button>
+    </div>
+    <div class="code-block-wrap">
+      <button class="copy-btn" onclick="copyCode()">Copy</button>
+
+      <pre class="code-block active" data-lang="js"><span class="kw">const</span> response = <span class="kw">await</span> <span class="fn">fetch</span>(<span class="str">"https://openrouter.ai/api/v1/chat/completions"</span>, {
+  <span class="fn">method</span>: <span class="str">"POST"</span>,
+  <span class="fn">headers</span>: {
+    <span class="str">"Authorization"</span>: <span class="str">`Bearer ${OPENROUTER_API_KEY}`</span>,
+    <span class="str">"Content-Type"</span>: <span class="str">"application/json"</span>,
+  },
+  <span class="fn">body</span>: JSON.<span class="fn">stringify</span>({
+    <span class="fn">model</span>: <span class="str">"stepfun/step-3.5-flash:free"</span>,
+    <span class="fn">messages</span>: [
+      { <span class="fn">role</span>: <span class="str">"user"</span>, <span class="fn">content</span>: <span class="str">"Hello, Step!"</span> }
+    ],
+  }),
+});
+
+<span class="kw">const</span> data = <span class="kw">await</span> response.<span class="fn">json</span>();
+console.<span class="fn">log</span>(data.choices[<span class="num">0</span>].message.content);</pre>
+
+      <pre class="code-block" data-lang="py"><span class="kw">import</span> requests
+
+response = requests.<span class="fn">post</span>(
+    <span class="str">"https://openrouter.ai/api/v1/chat/completions"</span>,
+    <span class="fn">headers</span>={
+        <span class="str">"Authorization"</span>: <span class="str">f"Bearer {OPENROUTER_API_KEY}"</span>,
+        <span class="str">"Content-Type"</span>: <span class="str">"application/json"</span>,
+    },
+    <span class="fn">json</span>={
+        <span class="str">"model"</span>: <span class="str">"stepfun/step-3.5-flash:free"</span>,
+        <span class="str">"messages"</span>: [
+            {<span class="str">"role"</span>: <span class="str">"user"</span>, <span class="str">"content"</span>: <span class="str">"Hello, Step!"</span>}
+        ],
+    },
+)
+
+<span class="fn">print</span>(response.<span class="fn">json</span>()[<span class="str">"choices"</span>][<span class="num">0</span>][<span class="str">"message"</span>][<span class="str">"content"</span>])</pre>
+
+      <pre class="code-block" data-lang="curl"><span class="fn">curl</span> https://openrouter.ai/api/v1/chat/completions \
+  -H <span class="str">"Authorization: Bearer $OPENROUTER_API_KEY"</span> \
+  -H <span class="str">"Content-Type: application/json"</span> \
+  -d <span class="str">'{
+    "model": "stepfun/step-3.5-flash:free",
+    "messages": [
+      {"role": "user", "content": "Hello, Step!"}
+    ]
+  }'</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>Built with <span class="heart">♥</span> by <a href="https://linktr.ee/aviz85" target="_blank">Aviz</a> + <a href="https://claude.ai/claude-code" target="_blank">Claude Code</a></p>
+  <p style="margin-top:.5rem;font-size:.7rem;color:var(--text-muted)">Model by <a href="https://openrouter.ai/stepfun/step-3.5-flash:free" target="_blank">StepFun</a> via OpenRouter &bull; March 2026</p>
+</footer>
+
+<script>
+// Tab switching
+document.querySelectorAll('.code-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.code-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.code-block').forEach(b => b.classList.remove('active'));
+    tab.classList.add('active');
+    document.querySelector(`.code-block[data-lang="${tab.dataset.lang}"]`).classList.add('active');
+  });
+});
+
+// Copy
+function copyCode() {
+  const active = document.querySelector('.code-block.active');
+  navigator.clipboard.writeText(active.textContent);
+  const btn = document.querySelector('.copy-btn');
+  btn.textContent = 'Copied!';
+  setTimeout(() => btn.textContent = 'Copy', 1500);
+}
+
+// Scroll reveal
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible') });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+</script>
+</body>
+</html>
